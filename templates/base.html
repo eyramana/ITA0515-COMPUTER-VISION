@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} - TrafficAI Violation Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="fa-solid fa-camera"></i></div>
+      <div>
+        <div class="brand-title">TrafficAI <span class="brand-tag">PRO</span></div>
+      </div>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-item">
+        <a href="{{ url_for('dashboard.index') }}" class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('video.index') }}" class="nav-link {% if request.endpoint == 'video.index' %}active{% endif %}">
+          <i class="fa-solid fa-film"></i>
+          <span>Video Analysis</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('live.index') }}" class="nav-link {% if request.endpoint == 'live.index' %}active{% endif %}">
+          <i class="fa-solid fa-video"></i>
+          <span>Live Monitoring</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('violations.index') }}" class="nav-link {% if request.endpoint == 'violations.index' %}active{% endif %}">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Violations</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('violations.analytics') }}" class="nav-link {% if request.endpoint == 'violations.analytics' %}active{% endif %}">
+          <i class="fa-solid fa-chart-column"></i>
+          <span>Analytics</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a href="{{ url_for('violations.settings') }}" class="nav-link {% if request.endpoint == 'violations.settings' %}active{% endif %}">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Settings</span>
+        </a>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div class="main-wrapper">
+    <!-- Top Header Bar -->
+    <header class="top-header">
+      <div class="header-status">
+        <span class="status-dot"></span>
+        <span>CV & Deep Learning Engine Active</span>
+      </div>
+      <div class="header-right">
+        <div class="datetime-display" id="clockDisplay">2026-11-24 08:30:00</div>
+        <div class="user-profile">
+          <div class="avatar"><i class="fa-solid fa-user-shield"></i></div>
+          <span style="font-size: 0.88rem; font-weight: 600;">Control Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <script>
+    function updateClock() {
+      const now = new Date();
+      const str = now.toISOString().slice(0, 19).replace('T', ' ');
+      const clockEl = document.getElementById('clockDisplay');
+      if (clockEl) clockEl.textContent = str;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Live CCTV Monitoring{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h2 style="font-size: 1.5rem; font-weight: 700;">Live Camera & CCTV Surveillance</h2>
+  <p style="color: var(--text-muted); font-size: 0.9rem;">Real-time feed monitoring via USB webcam or RTSP/IP network video stream.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+  <!-- Video Feed -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Live Camera Stream</div>
+      <div id="liveBadge" class="badge badge-red">Offline</div>
+    </div>
+    <div class="card-body">
+      <div style="background: #000; border-radius: 8px; overflow: hidden; height: 460px; display: flex; align-items: center; justify-content: center; position: relative;">
+        <img id="liveFeedImg" src="" style="width: 100%; height: 100%; object-fit: contain; display: none;">
+        <div id="feedPlaceholder" style="text-align: center; color: #94a3b8;">
+          <i class="fa-solid fa-video-slash" style="font-size: 3rem; margin-bottom: 12px; opacity: 0.5;"></i>
+          <p>Camera is currently offline. Select source and click "Start Monitoring".</p>
+        </div>
+      </div>
+
+      <!-- Real-time metrics -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; text-align: center;">
+          <div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">ACTIVE VEHICLES IN FRAME</div>
+          <div id="liveVehiclesCount" style="font-size: 1.6rem; font-weight: 700; color: #2563eb;">0</div>
+        </div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; text-align: center;">
+          <div style="font-size: 0.8rem; color: #64748b; font-weight: 600;">LIVE VIOLATIONS CAPTURED</div>
+          <div id="liveViolationsCount" style="font-size: 1.6rem; font-weight: 700; color: #ef4444;">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls & Parameter Config -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Stream Source Controls</div>
+      </div>
+      <div class="card-body">
+        <div style="margin-bottom: 16px;">
+          <label style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 6px;">Camera Source</label>
+          <select id="cameraSource" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+            <option value="0" selected>Webcam Device #0 (Default)</option>
+            <option value="1">Webcam Device #1</option>
+            <option value="custom">Custom RTSP / IP Stream URL</option>
+          </select>
+        </div>
+
+        <div id="rtspGroup" style="margin-bottom: 16px; display: none;">
+          <label style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 6px;">RTSP / Stream URL</label>
+          <input type="text" id="customUrl" placeholder="rtsp://admin:pass@192.168.1.100:554/ch0" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+        </div>
+
+        <div style="margin-bottom: 16px;">
+          <label style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 6px;">Signal State</label>
+          <select id="liveSignal" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+            <option value="RED" selected>RED (Violation Active)</option>
+            <option value="GREEN">GREEN</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+          <label style="font-size: 0.82rem; font-weight: 600; display: block; margin-bottom: 6px;">Stop Line Height: <span id="liveStopVal">65%</span></label>
+          <input type="range" id="liveStopRatio" min="20" max="90" value="65" style="width: 100%;" oninput="document.getElementById('liveStopVal').textContent = this.value + '%'">
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <button id="startLiveBtn" class="btn btn-primary" style="justify-content: center;">
+            <i class="fa-solid fa-play"></i> Start Live Monitoring
+          </button>
+          <button id="stopLiveBtn" class="btn btn-danger" style="justify-content: center;" disabled>
+            <i class="fa-solid fa-stop"></i> Stop Monitoring
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const cameraSource = document.getElementById('cameraSource');
+  const rtspGroup = document.getElementById('rtspGroup');
+  const startLiveBtn = document.getElementById('startLiveBtn');
+  const stopLiveBtn = document.getElementById('stopLiveBtn');
+  const liveBadge = document.getElementById('liveBadge');
+  const liveFeedImg = document.getElementById('liveFeedImg');
+  const feedPlaceholder = document.getElementById('feedPlaceholder');
+  const liveVehiclesCount = document.getElementById('liveVehiclesCount');
+  const liveViolationsCount = document.getElementById('liveViolationsCount');
+
+  let pollInterval = null;
+
+  cameraSource.addEventListener('change', () => {
+    rtspGroup.style.display = (cameraSource.value === 'custom') ? 'block' : 'none';
+  });
+
+  startLiveBtn.addEventListener('click', async () => {
+    let source = cameraSource.value;
+    if (source === 'custom') {
+      source = document.getElementById('customUrl').value;
+    }
+
+    startLiveBtn.disabled = true;
+    startLiveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Initializing...';
+
+    try {
+      const res = await fetch('/api/live/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: source })
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        liveBadge.className = 'badge badge-green';
+        liveBadge.textContent = 'STREAMING LIVE';
+        
+        const stopLine = parseFloat(document.getElementById('liveStopRatio').value) / 100.0;
+        const signal = document.getElementById('liveSignal').value;
+
+        liveFeedImg.src = `/live-feed?signal_state=${signal}&stop_line=${stopLine}&_t=${Date.now()}`;
+        liveFeedImg.style.display = 'block';
+        feedPlaceholder.style.display = 'none';
+
+        stopLiveBtn.disabled = false;
+        startLiveBtn.innerHTML = '<i class="fa-solid fa-play"></i> Running';
+        
+        pollInterval = setInterval(fetchLiveStatus, 1500);
+      } else {
+        alert(data.message || 'Failed to start camera');
+        startLiveBtn.disabled = false;
+        startLiveBtn.innerHTML = '<i class="fa-solid fa-play"></i> Start Live Monitoring';
+      }
+    } catch (err) {
+      alert('Stream error: ' + err.message);
+      startLiveBtn.disabled = false;
+    }
+  });
+
+  stopLiveBtn.addEventListener('click', async () => {
+    await fetch('/api/live/stop', { method: 'POST' });
+    clearInterval(pollInterval);
+
+    liveBadge.className = 'badge badge-red';
+    liveBadge.textContent = 'Offline';
+    liveFeedImg.src = '';
+    liveFeedImg.style.display = 'none';
+    feedPlaceholder.style.display = 'block';
+
+    startLiveBtn.disabled = false;
+    startLiveBtn.innerHTML = '<i class="fa-solid fa-play"></i> Start Live Monitoring';
+    stopLiveBtn.disabled = true;
+  });
+
+  async function fetchLiveStatus() {
+    try {
+      const res = await fetch('/api/live/status');
+      const data = await res.json();
+      liveVehiclesCount.textContent = data.active_vehicles;
+      liveViolationsCount.textContent = data.violations_count;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}System Settings{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h2 style="font-size: 1.5rem; font-weight: 700;">System Configuration & Parameters</h2>
+  <p style="color: var(--text-muted); font-size: 0.9rem;">Calibrate computer vision detection thresholds, stop line locations, and default rule parameters.</p>
+</div>
+
+<div class="card" style="max-width: 800px;">
+  <div class="card-header">
+    <div class="card-title">Enforcement & Calibration Settings</div>
+  </div>
+  <div class="card-body">
+    <form method="POST" action="{{ url_for('violations.settings') }}">
+      <div style="margin-bottom: 20px;">
+        <label style="font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 6px;">
+          Default Stop Line Height Ratio (0.1 to 0.95)
+        </label>
+        <input type="text" name="red_light_line_y" value="{{ settings.get('red_light_line_y', '0.65') }}" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+        <small style="color: var(--text-muted);">Defines the relative y-coordinate where vehicles are considered to cross the stop line.</small>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 6px;">
+          Default Traffic Signal State
+        </label>
+        <select name="traffic_light_state" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+          <option value="RED" {% if settings.get('traffic_light_state') == 'RED' %}selected{% endif %}>RED</option>
+          <option value="GREEN" {% if settings.get('traffic_light_state') == 'GREEN' %}selected{% endif %}>GREEN</option>
+          <option value="YELLOW" {% if settings.get('traffic_light_state') == 'YELLOW' %}selected{% endif %}>YELLOW</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 6px;">
+          Permitted Driving Direction
+        </label>
+        <select name="wrong_way_direction" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+          <option value="down" {% if settings.get('wrong_way_direction') == 'down' %}selected{% endif %}>Downwards (North to South)</option>
+          <option value="up" {% if settings.get('wrong_way_direction') == 'up' %}selected{% endif %}>Upwards (South to North)</option>
+          <option value="both" {% if settings.get('wrong_way_direction') == 'both' %}selected{% endif %}>Bidirectional Traffic (Two-Way Road / No Wrong-Way Enforcement)</option>
+        </select>
+        <small style="color: var(--text-muted);">Vehicles driving opposite to this vector trigger a Wrong-Way violation (choose Bidirectional for two-way streets).</small>
+      </div>
+
+      <div style="margin-bottom: 24px;">
+        <label style="font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 6px;">
+          Minimum Confidence Threshold (0.1 - 0.9)
+        </label>
+        <input type="text" name="min_confidence" value="{{ settings.get('min_confidence', '0.35') }}" style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-floppy-disk"></i> Save System Settings
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

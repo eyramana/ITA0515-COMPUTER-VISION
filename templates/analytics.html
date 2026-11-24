@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Traffic Analytics{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h2 style="font-size: 1.5rem; font-weight: 700;">Deep Learning & Traffic Violation Analytics</h2>
+  <p style="color: var(--text-muted); font-size: 0.9rem;">Distribution, frequency breakdown, and predictive compliance metrics.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Violation Category Breakdown</div>
+    </div>
+    <div class="card-body">
+      <canvas id="categoryBarChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Vehicle Types Involved</div>
+    </div>
+    <div class="card-body">
+      <canvas id="vehiclePieChart" height="200"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Temporal Violation Trends</div>
+  </div>
+  <div class="card-body">
+    <canvas id="timelineChart" height="90"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Bar Chart
+  const ctxBar = document.getElementById('categoryBarChart').getContext('2d');
+  new Chart(ctxBar, {
+    type: 'bar',
+    data: {
+      labels: ['Helmet Non-Compliance', 'Triple Riding', 'Red Light Violation', 'Wrong-Way Driving'],
+      datasets: [{
+        label: 'Violations',
+        data: [
+          {{ stats.helmet_violations }},
+          {{ stats.triple_riding }},
+          {{ stats.red_light }},
+          {{ stats.wrong_way }}
+        ],
+        backgroundColor: ['#f59e0b', '#9333ea', '#ef4444', '#06b6d4'],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+
+  // Vehicle Pie Chart
+  const ctxPie = document.getElementById('vehiclePieChart').getContext('2d');
+  const vehicleLabels = {{ stats.vehicle_types | map(attribute='vehicle_type') | list | tojson }};
+  const vehicleCounts = {{ stats.vehicle_types | map(attribute='count') | list | tojson }};
+
+  new Chart(ctxPie, {
+    type: 'pie',
+    data: {
+      labels: vehicleLabels.length > 0 ? vehicleLabels : ['Motorcycle', 'Car'],
+      datasets: [{
+        data: vehicleCounts.length > 0 ? vehicleCounts : [{{ stats.helmet_violations + stats.triple_riding }}, {{ stats.red_light + stats.wrong_way }}],
+        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899']
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+
+  // Timeline Trend
+  const ctxTimeline = document.getElementById('timelineChart').getContext('2d');
+  const days = {{ stats.daily_trends | map(attribute='day') | list | tojson }};
+  const counts = {{ stats.daily_trends | map(attribute='count') | list | tojson }};
+
+  new Chart(ctxTimeline, {
+    type: 'line',
+    data: {
+      labels: days.length > 0 ? days.reverse() : ['Day 1', 'Day 2', 'Day 3', 'Today'],
+      datasets: [{
+        label: 'Total Incidents',
+        data: counts.length > 0 ? counts.reverse() : [0, 1, 2, {{ stats.total_violations }}],
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+        fill: true,
+        tension: 0.35,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+</script>
+{% endblock %}
